@@ -5,6 +5,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 
 from app.config import Settings
 from app.exporters import ExportColumn, ExportFormat, export_bytes
@@ -20,13 +21,16 @@ MEDIA_TYPES = {
     "csv": "text/csv; charset=utf-8",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
+STREAM_CHUNK_BYTES = 64 * 1024
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
 def _download(content: bytes, fmt: ExportFormat, basename: str, tz: str) -> Response:
     stamp = datetime.now(ZoneInfo(tz)).strftime("%Y%m%d-%H%M")
     headers = {"Content-Disposition": f'attachment; filename="{basename}-{stamp}.{fmt}"'}
-    return Response(content, media_type=MEDIA_TYPES[fmt], headers=headers)
+    # Streamed because Vercel rejects function responses over 4.5 MB unless they are.
+    chunks = (content[i:i + STREAM_CHUNK_BYTES] for i in range(0, len(content), STREAM_CHUNK_BYTES))
+    return StreamingResponse(chunks, media_type=MEDIA_TYPES[fmt], headers=headers)
 
 
 @router.get("/tickets/{fmt}")

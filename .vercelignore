@@ -1,0 +1,5 @@
+# CLI deploys upload the working folder; the root .env holds the Tiflux token and DB password.
+.env*
+**/.env*
+node_modules
+dist
