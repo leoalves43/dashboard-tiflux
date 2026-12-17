@@ -1,4 +1,5 @@
 .env
+.vercel
 # any local env variant (e.g. .env.local.env) may hold the Tiflux token; only the example is versioned
 .env.*
 !.env.example

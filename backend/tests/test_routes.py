@@ -105,3 +105,11 @@ def test_ticket_activity_route_maps_tiflux_outcomes(client: TestClient, source: 
     # description of a ticket with no detail payload is 404 in the fake, so only check failure statuses there
     assert responses[0].status_code == status, responses[0].text
     assert responses[1].status_code == (404 if status == 200 else status), responses[1].text
+
+
+def test_export_is_streamed(client: TestClient) -> None:
+    # Vercel caps non-streamed function responses at 4.5 MB; a full export is far larger.
+    with client.stream("GET", "/api/export/tickets/csv") as response:
+        assert response.status_code == 200
+        assert "content-length" not in response.headers
+        assert response.read().startswith(b"\xef\xbb\xbf")

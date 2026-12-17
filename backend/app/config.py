@@ -1,5 +1,6 @@
 """Runtime settings read from environment (.env via docker compose env_file)."""
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -16,7 +17,8 @@ class Settings(BaseSettings):
     db_name: str
     schema_name: str = "dashboard"
     sync_interval_minutes: int = 5
-    tz: str = "America/Sao_Paulo"  # calendar grouping and export timestamps
+    # Calendar grouping and export timestamps. Not read from TZ: Vercel reserves it (functions run in UTC).
+    tz: str = Field("America/Sao_Paulo", validation_alias="APP_TIMEZONE")
 
     @property
     def database_url(self) -> URL:
